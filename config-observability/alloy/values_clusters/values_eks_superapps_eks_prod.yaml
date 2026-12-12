@@ -38,6 +38,16 @@ alloy:
           forward_to = [prometheus.remote_write.mimir.receiver]
         }
         
+        // ESB (webMethods) msr-pos ServiceMonitor in esb-prod -> dedicated tenant
+        prometheus.operator.servicemonitors "esb_prod" {
+          namespaces = ["esb-prod"]
+          selector {
+            match_labels = {
+              "app.kubernetes.io/name" = "msr-pos",
+            }
+          }
+          forward_to = [prometheus.remote_write.esb_integration.receiver]
+        }
         
         // 3. Define the Remote Write destination (Mimir)
         prometheus.remote_write "mimir" {
@@ -61,6 +71,24 @@ alloy:
           }
         
           // Optional: Global labels added to EVERY metric
+          external_labels = {
+            "cluster" = "EKS-SUPERAPPS-EKS-Prod",
+            "cloud"   = "aws",
+            "environment" = "production",
+            "region" = "ap-southeast-3",
+          }
+        }
+        
+        // 4. Remote Write destination for ESB (Integrasi Internal Eksternal) metrics
+        prometheus.remote_write "esb_integration" {
+          endpoint {
+            url = "http://metrics-new.posindonesia.deploy-at.my.id/metrics/api/v1/push"
+        
+            headers = {
+              "X-Scope-OrgID" = "PT-Pos-Indonesia-Integrasi-Internal-Eksternal-Prod",
+            }
+          }
+        
           external_labels = {
             "cluster" = "EKS-SUPERAPPS-EKS-Prod",
             "cloud"   = "aws",
